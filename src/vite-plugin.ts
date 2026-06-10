@@ -51,10 +51,9 @@ export function ccPromptPlugin(options?: CcPromptOptions): Plugin[] {
     ? codeInspectorPlugin({
         bundler: 'vite',
         behavior: {
-          locate: false,
+          locate: true,
           copy: false,
         },
-        hideDomPathAttr: true,
         hideConsole: true,
       })
     : null;

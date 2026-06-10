@@ -1,11 +1,11 @@
 (function() {
-  var SIDECAR = 'http://localhost:3456'; // default, will be overridden
+  var SIDECAR = 'http://' + location.hostname + ':3456'; // default, will be overridden
   var portLoaded = false;
 
   // Fetch actual sidecar port from vite middleware
   fetch('/__cc-port').then(function(r) { return r.text(); }).then(function(p) {
     if (p && parseInt(p) > 0) {
-      SIDECAR = 'http://localhost:' + p;
+      SIDECAR = 'http://' + location.hostname + ':' + p;
       portLoaded = true;
     }
   }).catch(function() {
@@ -326,4 +326,63 @@
       c.style.display = c.style.display === 'none' ? 'block' : 'none';
     }
   });
+
+  // Floating ball — always visible entry point
+  (function() {
+    var ball = document.createElement('div');
+    ball.id = 'cc-prompter-ball';
+    ball.title = 'CC Prompter (Shift+Alt+Click to locate)';
+    ball.style.cssText =
+      'position:fixed;bottom:20px;right:20px;width:44px;height:44px;' +
+      'border-radius:50%;background:linear-gradient(135deg,#6366f1,#4f46e5);' +
+      'box-shadow:0 2px 12px rgba(99,102,241,0.4);cursor:pointer;z-index:99998;' +
+      'display:flex;align-items:center;justify-content:center;' +
+      'transition:transform 0.2s,box-shadow 0.2s;user-select:none;';
+    ball.innerHTML =
+      '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>' +
+      '</svg>';
+    ball.addEventListener('mouseenter', function() {
+      ball.style.transform = 'scale(1.12)';
+      ball.style.boxShadow = '0 4px 20px rgba(99,102,241,0.5)';
+    });
+    ball.addEventListener('mouseleave', function() {
+      ball.style.transform = 'scale(1)';
+      ball.style.boxShadow = '0 2px 12px rgba(99,102,241,0.4)';
+    });
+    ball.addEventListener('click', function() {
+      var c = getOrCreatePanel();
+      if (c.style.display === 'none' || !c.style.display) {
+        c.style.display = 'block';
+        ball.style.display = 'none';
+      } else {
+        c.style.display = 'none';
+        ball.style.display = 'flex';
+      }
+    });
+
+    // Hide ball when panel shows, show when panel hides
+    var origShowPanel = showPanel;
+    showPanel = function(source) {
+      ball.style.display = 'none';
+      origShowPanel(source);
+    };
+
+    window.addEventListener('message', function(e) {
+      if (e.data && e.data.type === 'cc-prompter:hide') {
+        ball.style.display = 'flex';
+      }
+    });
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape' && container && container.style.display !== 'none') {
+        ball.style.display = 'flex';
+      }
+      if (e.ctrlKey && e.shiftKey && e.key === 'P') {
+        ball.style.display = (container && container.style.display !== 'none') ? 'none' : 'flex';
+      }
+    });
+
+    document.body.appendChild(ball);
+  })();
 })();
