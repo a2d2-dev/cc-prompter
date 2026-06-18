@@ -1,11 +1,11 @@
 (function() {
-  var SIDECAR = 'http://localhost:3456'; // default, will be overridden
+  var SIDECAR = 'http://' + location.hostname + ':3456'; // default, will be overridden
   var portLoaded = false;
 
   // Fetch actual sidecar port from vite middleware
   fetch('/__cc-port').then(function(r) { return r.text(); }).then(function(p) {
     if (p && parseInt(p) > 0) {
-      SIDECAR = 'http://localhost:' + p;
+      SIDECAR = 'http://' + location.hostname + ':' + p;
       portLoaded = true;
     }
   }).catch(function() {
@@ -326,4 +326,84 @@
       c.style.display = c.style.display === 'none' ? 'block' : 'none';
     }
   });
+
+  // Floating ball — click to enter element inspection mode
+  (function() {
+    var inspecting = false;
+    var ball = document.createElement('div');
+    ball.id = 'cc-prompter-ball';
+    ball.title = 'Click to inspect elements';
+    ball.style.cssText =
+      'position:fixed;bottom:20px;right:20px;width:44px;height:44px;' +
+      'border-radius:50%;background:linear-gradient(135deg,#6366f1,#4f46e5);' +
+      'box-shadow:0 2px 12px rgba(99,102,241,0.4);cursor:pointer;z-index:99998;' +
+      'display:flex;align-items:center;justify-content:center;' +
+      'transition:transform 0.2s,box-shadow 0.2s,background 0.2s;user-select:none;';
+    ball.innerHTML =
+      '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>' +
+      '</svg>';
+
+    function setInspecting(on) {
+      inspecting = on;
+      var cic = document.querySelector('code-inspector-component');
+      if (cic) cic.open = on;
+      if (on) {
+        ball.style.background = 'linear-gradient(135deg,#f59e0b,#d97706)';
+        ball.style.boxShadow = '0 2px 12px rgba(245,158,11,0.5)';
+        ball.title = 'Inspecting… click element or press Esc';
+      } else {
+        ball.style.background = 'linear-gradient(135deg,#6366f1,#4f46e5)';
+        ball.style.boxShadow = '0 2px 12px rgba(99,102,241,0.4)';
+        ball.title = 'Click to inspect elements';
+      }
+    }
+
+    ball.addEventListener('mouseenter', function() {
+      ball.style.transform = 'scale(1.12)';
+    });
+    ball.addEventListener('mouseleave', function() {
+      ball.style.transform = 'scale(1)';
+    });
+    ball.addEventListener('click', function(e) {
+      e.stopPropagation();
+      if (inspecting) {
+        setInspecting(false);
+      } else {
+        setInspecting(true);
+      }
+    });
+
+    // When code-inspector fires trackCode (user clicked an element), exit inspect mode and open panel
+    var origShowPanel = showPanel;
+    showPanel = function(source) {
+      setInspecting(false);
+      ball.style.display = 'none';
+      origShowPanel(source);
+    };
+
+    // Show ball when panel hides
+    window.addEventListener('message', function(e) {
+      if (e.data && e.data.type === 'cc-prompter:hide') {
+        ball.style.display = 'flex';
+      }
+    });
+
+    // Escape exits inspect mode; also show ball when panel closes
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        if (inspecting) {
+          setInspecting(false);
+        }
+        if (container && container.style.display !== 'none') {
+          ball.style.display = 'flex';
+        }
+      }
+      if (e.ctrlKey && e.shiftKey && e.key === 'P') {
+        ball.style.display = (container && container.style.display !== 'none') ? 'none' : 'flex';
+      }
+    });
+
+    document.body.appendChild(ball);
+  })();
 })();

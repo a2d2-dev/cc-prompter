@@ -281,7 +281,7 @@ export function startSidecar(projectRoot: string, options?: SidecarOptions): Ser
 
   function tryListen(port: number): Promise<Server> {
     return new Promise((resolve, reject) => {
-      server.listen(port, () => {
+      server.listen(port, '0.0.0.0', () => {
         console.log(`[cc-prompter] Sidecar running on http://localhost:${port}`);
         resolve(server);
       });
